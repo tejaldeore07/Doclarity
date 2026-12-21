@@ -1,16 +1,33 @@
 version: '3.8'
 
 services:
+  mongo:
+    image: mongo:7.0
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - doclarity_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   server:
     build: ./server
     ports:
       - "5000:5000"
     environment:
       - NODE_ENV=development
+      - MONGODB_URI=mongodb://mongo:27017/doclarity
+      - UPLOAD_DIR=/app/uploads
     volumes:
       - ./server:/app
       - /app/node_modules
-    command: npm run dev
+    command: npm start
+    depends_on:
+      mongo:
+        condition: service_healthy
 
   client:
     build: ./client
@@ -18,9 +35,13 @@ services:
       - "5173:5173"
     environment:
       - NODE_ENV=development
+      - VITE_API_PROXY_TARGET=http://server:5000
     volumes:
       - ./client:/app
       - /app/node_modules
     command: npm run dev
     depends_on:
       - server
+
+volumes:
+  doclarity_mongo_data:

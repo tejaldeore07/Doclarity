@@ -2,6 +2,7 @@ import express from 'express';
 import multer from 'multer';
 import { extractTextFromBuffer } from '../services/documentParser.js';
 import { analyzeDocumentLocally } from '../services/localAnalyze.js';
+import { authRequired } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -12,6 +13,7 @@ const upload = multer({
 
 router.post(
   '/',
+  authRequired,
   upload.fields([
     { name: 'fileA', maxCount: 1 },
     { name: 'fileB', maxCount: 1 }
@@ -53,7 +55,7 @@ router.post(
         comparison
       });
     } catch (e) {
-      console.error('[compare] error:', e);
+      console.error('[compare] error:', e?.message || 'Unknown error');
       return res.status(500).json({ message: 'Failed to compare documents.' });
     }
   }

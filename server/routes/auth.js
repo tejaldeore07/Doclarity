@@ -17,18 +17,25 @@ router.post('/signup', async (req, res) => {
     if (!email || !password) {
       return res.status(400).json({ message: 'Email and password are required.' });
     }
-    if (String(password).length < 8) {
-      return res.status(400).json({ message: 'Password must be at least 8 characters.' });
+    const normalizedEmail = String(email).trim().toLowerCase();
+    if (normalizedEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return res.status(400).json({ message: 'Enter a valid email address.' });
+    }
+    if (String(password).length < 8 || String(password).length > 128) {
+      return res.status(400).json({ message: 'Password must be between 8 and 128 characters.' });
+    }
+    if (String(name || '').trim().length > 120) {
+      return res.status(400).json({ message: 'Name must be 120 characters or fewer.' });
     }
 
-    const user = await createUser({ email, password, name });
+    const user = await createUser({ email: normalizedEmail, password, name });
     const token = await signToken(user);
     return res.status(201).json({ user, token });
   } catch (e) {
     if (e?.message === 'User already exists') {
       return res.status(409).json({ message: 'Account already exists for this email.' });
     }
-    console.error('[auth/signup] error:', e);
+    console.error('[auth/signup] error:', e?.message || 'Unknown error');
     return res.status(500).json({ message: 'Failed to create account.' });
   }
 });
@@ -47,7 +54,7 @@ router.post('/login', async (req, res) => {
     const token = await signToken(user);
     return res.json({ user, token });
   } catch (e) {
-    console.error('[auth/login] error:', e);
+    console.error('[auth/login] error:', e?.message || 'Unknown error');
     return res.status(500).json({ message: 'Failed to login.' });
   }
 });
@@ -79,7 +86,7 @@ router.post('/google', async (req, res) => {
     const token = await signToken(user);
     return res.json({ user, token });
   } catch (e) {
-    console.error('[auth/google] error:', e);
+    console.error('[auth/google] error:', e?.message || 'Unknown error');
     return res.status(401).json({ message: 'Google authentication failed.' });
   }
 });

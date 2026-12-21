@@ -1,49 +1,36 @@
-import express from 'express';
-import cors from 'cors';
-import dotenv from 'dotenv';
-import morgan from 'morgan';
-import uploadRoute from './routes/upload.js';
-import analyzeRoute from './routes/analyze.js';
-import chatRoute from "./routes/chat.js";
-import compareRoute from './routes/compare.js';
-import authRoute from './routes/auth.js';
-import secure from './routes/secure.js';
+import 'dotenv/config';
+import { pathToFileURL } from 'node:url';
+import app from './app.js';
+import { connectDatabase, disconnectDatabase } from './config/db.js';
+import { migrateLegacyUsers } from './services/userStore.js';
 
-dotenv.config();
+export async function startServer() {
+  const port = Number(process.env.PORT || 5000);
+  if (process.env.NODE_ENV === 'production' && (!process.env.AUTH_JWT_SECRET || process.env.AUTH_JWT_SECRET === 'dev-change-this-secret')) {
+    throw new Error('AUTH_JWT_SECRET must be configured in production.');
+  }
 
-const app = express();
-const PORT = process.env.PORT || 5000;
-const allowedOrigins = (process.env.ALLOWED_ORIGIN || '')
-  .split(',')
-  .map((value) => value.trim())
-  .filter(Boolean);
+  await connectDatabase();
+  const migration = await migrateLegacyUsers();
+  if (migration.imported) console.log(`[startup] Imported ${migration.imported} legacy user record(s).`);
 
-app.set('trust proxy', 1);
+  const server = app.listen(port, () => console.log(`[api] listening on port ${port}`));
+  const shutdown = async (signal) => {
+    console.log(`[api] received ${signal}; shutting down`);
+    server.close(async () => {
+      try { await disconnectDatabase(); }
+      finally { process.exit(0); }
+    });
+  };
+  process.once('SIGINT', () => shutdown('SIGINT'));
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  return server;
+}
 
-app.use(cors({
-  origin(origin, callback) {
-    // Allow server-to-server tools and same-origin requests without an Origin header.
-    if (!origin) return callback(null, true);
-    if (allowedOrigins.length === 0) return callback(null, true);
-    if (allowedOrigins.includes(origin)) return callback(null, true);
-    return callback(new Error(`CORS blocked for origin: ${origin}`));
-  },
-  credentials: true
-}));
-app.use(express.json());
-app.use(morgan('dev'));
-
-app.use('/me', secure);
-app.use('/api/auth', authRoute);
-app.use('/api/upload', uploadRoute);
-app.use('/api/analyze', analyzeRoute);
-app.use('/api/chat', chatRoute);
-app.use('/api/compare', compareRoute);
-// Readiness endpoints so Passenger’s first probe gets a fast 200
-app.get('/', (_req, res) => res.status(200).send('OK'));
-app.get('/api', (_req, res) => res.status(200).send('OK'));
-app.get('/api/health', (_req, res) => res.json({ ok: true, port: PORT, ts: new Date().toISOString() }));
-
-app.listen(PORT, () => {
-  console.log(`[passenger] Node app listening on port ${PORT}`);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  startServer().catch(async (error) => {
+    console.error('[startup] API startup failed:', error?.message || 'Unknown error');
+    await disconnectDatabase().catch(() => {});
+    process.exitCode = 1;
+  });
+}

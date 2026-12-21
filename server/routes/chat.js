@@ -7,11 +7,19 @@ import {
   retrieveTopChunks
 } from '../services/ragStore.js';
 import { generateStructuredAnswer } from '../services/llm.js';
+import { authRequired } from '../middleware/auth.js';
+import { Document } from '../models/Document.js';
+import mongoose from 'mongoose';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { extractTextFromBuffer } from '../services/documentParser.js';
+import { createRagDocument } from '../services/ragStore.js';
 
 dotenv.config();
 
 const router = express.Router();
 const MODEL_ID = process.env.GEMINI_MODEL_ID || 'gemini-2.5-flash';
+const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads'));
 
 const RISK_KEYWORDS = [
   'indemn', 'liabil', 'warrant', 'damages', 'arbitration', 'dispute',
@@ -56,12 +64,40 @@ const generationConfig = {
   }
 };
 
-router.post('/', async (req, res) => {
+router.post('/', authRequired, async (req, res) => {
   try {
-    const { message, documentContext, conversationHistory = [], ragDocId, responseLanguage = 'english' } = req.body;
+    const { conversationHistory = [], responseLanguage = 'english' } = req.body || {};
+    const message = String(req.body?.message || '').trim();
+    let { documentContext, ragDocId } = req.body || {};
+    if (!message || message.length > 4000) return res.status(400).json({ message: 'Message must contain 1 to 4000 characters.' });
+    if (!Array.isArray(conversationHistory) || conversationHistory.length > 30) return res.status(400).json({ message: 'Conversation history is invalid.' });
 
-    if (!message) {
-      return res.status(400).json({ message: 'Missing message' });
+    if (req.body?.documentId) {
+      if (!mongoose.isValidObjectId(req.body.documentId)) return res.status(400).json({ message: 'Invalid document id.' });
+      const document = await Document.findOne({ _id: req.body.documentId, ownerId: req.user.id, status: 'completed' }).select('+fileKey');
+      if (!document) return res.status(404).json({ message: 'Document not found.' });
+      documentContext = { ...(document.analysis || {}), documentName: document.originalName };
+      ragDocId = document.analysis?.ragDocId || null;
+      if (!getRagDocument(ragDocId) && document.fileKey) {
+        try {
+          const filePath = path.resolve(UPLOAD_DIR, document.fileKey);
+          if (path.dirname(filePath) === UPLOAD_DIR) {
+            const { text: sourceText } = await extractTextFromBuffer(await fs.readFile(filePath));
+            if (sourceText) {
+              ragDocId = createRagDocument({
+                rawText: sourceText,
+                analysis: document.analysis,
+                documentName: document.originalName,
+                sourceDocId: String(document._id)
+              }).ragDocId;
+            }
+          }
+        } catch (error) {
+          console.warn('[chat] could not rebuild temporary search index:', error?.message || 'Unknown error');
+        }
+      }
+    } else if (documentContext || ragDocId) {
+      return res.status(400).json({ message: 'A saved document id is required for document-aware chat.' });
     }
 
     const resolvedRagDocId = ragDocId || documentContext?.ragDocId;
@@ -135,17 +171,19 @@ router.post('/', async (req, res) => {
 
     return res.json(payload);
   } catch (err) {
-    console.error('Chat error:', err?.response || err);
+    console.error('Chat error:', err?.message || 'Unknown error');
     return res.status(500).json({
       message: err?.message || 'Failed to generate grounded response.'
     });
   }
 });
 
-router.post('/feedback', async (req, res) => {
+router.post('/feedback', authRequired, async (req, res) => {
   try {
-    const { messageId, feedback, documentContext } = req.body;
-    console.log('Feedback:', { messageId, feedback, documentContext });
+    const { messageId, feedback } = req.body || {};
+    if (!messageId || !['helpful', 'not-helpful'].includes(feedback)) {
+      return res.status(400).json({ message: 'Valid feedback is required.' });
+    }
     res.json({ ok: true });
   } catch {
     res.status(500).json({ message: 'Failed to record feedback' });

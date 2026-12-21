@@ -15,7 +15,7 @@ const LANGUAGES = [
   { value: 'spanish', label: 'Spanish' }
 ];
 
-const AIChatBot = ({ documentContext, onClauseReference, externalPrompt, className = '' }) => {
+const AIChatBot = ({ documentContext, documentId, onClauseReference, externalPrompt, className = '' }) => {
   const [messages, setMessages] = useState([
     {
       id: 1,
@@ -127,9 +127,8 @@ const AIChatBot = ({ documentContext, onClauseReference, externalPrompt, classNa
     const historyForServer = messages.filter((m, idx) => !(idx === 0 && m.type === 'bot'));
     try {
       const response = await api.post('/chat', {
+        documentId,
         message: inputMessage,
-        documentContext,
-        ragDocId: documentContext?.ragDocId,
         conversationHistory: historyForServer,
         responseLanguage
       }, {

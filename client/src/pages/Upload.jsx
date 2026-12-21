@@ -50,7 +50,7 @@ const Upload = () => {
       };
 
       // 3) Navigate to analysis page with data
-      navigate('/analysis', { state: { analysisData } });
+      navigate(`/analysis/${docId}`, { state: { analysisData } });
     } catch (err) {
       console.error(err);
       setError(
@@ -80,7 +80,7 @@ const Upload = () => {
             </label>
             <input
               type="file"
-              accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               onChange={onFileChange}
               className="block w-full text-sm text-slate-700 border border-gray-300 rounded-lg p-2 cursor-pointer bg-slate-50"
             />

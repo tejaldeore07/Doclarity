@@ -7,6 +7,7 @@ import Analysis from './pages/Analysis';
 import Compare from './pages/Compare';
 import Login from './pages/Login';
 import AuthCallback from './pages/AuthCallback';
+import Documents from './pages/Documents';
 import { AuthProvider } from './contexts/AuthProvider';
 import ProtectedRoute from './pages/ProtectedRoute';
 
@@ -32,6 +33,22 @@ function App() {
               element={
                 <ProtectedRoute>
                   <Analysis />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/analysis/:documentId"
+              element={
+                <ProtectedRoute>
+                  <Analysis />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/documents"
+              element={
+                <ProtectedRoute>
+                  <Documents />
                 </ProtectedRoute>
               }
             />

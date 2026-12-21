@@ -37,21 +37,23 @@ USE_OLLAMA_FOR_ANALYZE=false
 
 Production deployment files are included for:
 
-- [server/Dockerfile](C:\Users\Mohit Khairnar\Desktop\Doclarity\doclarity\server\Dockerfile)
-- [client/Dockerfile.prod](C:\Users\Mohit Khairnar\Desktop\Doclarity\doclarity\client\Dockerfile.prod)
-- [client/nginx.conf](C:\Users\Mohit Khairnar\Desktop\Doclarity\doclarity\client\nginx.conf)
-- [docker-compose.prod.yml](C:\Users\Mohit Khairnar\Desktop\Doclarity\doclarity\docker-compose.prod.yml)
+- [server/Dockerfile](server/Dockerfile)
+- [client/Dockerfile.prod](client/Dockerfile.prod)
+- [client/nginx.conf](client/nginx.conf)
+- [docker-compose.prod.yml](docker-compose.prod.yml)
 
 ## Server `.env`
 
-Start from [server/.env.production.example](C:\Users\Mohit Khairnar\Desktop\Doclarity\doclarity\server\.env.production.example).
+Start from [server/.env.example](server/.env.example).
 
-Your production [server/.env](C:\Users\Mohit Khairnar\Desktop\Doclarity\doclarity\server\.env) should include at least:
+Your production [server/.env](server/.env) should include at least:
 
 ```env
 PORT=5000
 NODE_ENV=production
 AUTH_JWT_SECRET=replace_with_long_random_secret
+MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>/doclarity?retryWrites=true&w=majority
+UPLOAD_DIR=/app/uploads
 
 LLM_PROVIDER=ollama
 USE_OLLAMA_FOR_ANALYZE=true
@@ -80,9 +82,9 @@ USE_OLLAMA_FOR_ANALYZE=false
 
 ## Client `.env`
 
-For production Docker + nginx, the frontend uses same-origin `/api`, so [client/.env](C:\Users\Mohit Khairnar\Desktop\Doclarity\doclarity\client\.env) is only needed for local development.
+For production Docker + nginx, the frontend uses same-origin `/api`, so [client/.env](client/.env) is only needed for local development.
 
-If you still want a production template, use [client/.env.production.example](C:\Users\Mohit Khairnar\Desktop\Doclarity\doclarity\client\.env.production.example).
+If you still want a production template, use [client/.env.example](client/.env.example).
 
 For Railway client deployment, set:
 
@@ -101,6 +103,8 @@ VITE_GOOGLE_CLIENT_ID=your_google_client_id
 ```env
 NODE_ENV=production
 AUTH_JWT_SECRET=replace_with_long_random_secret
+MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>/doclarity?retryWrites=true&w=majority
+UPLOAD_DIR=/data/uploads
 LLM_PROVIDER=gemini
 USE_OLLAMA_FOR_ANALYZE=false
 GEMINI_API_KEY=your_gemini_key
@@ -123,9 +127,9 @@ VITE_GOOGLE_CLIENT_ID=your_google_client_id
 
 Notes for Railway:
 
-- Railway filesystem is ephemeral, so uploads are not long-term storage.
-- The current flow is still fine because files are analyzed immediately after upload.
-- If you later need persistent file history, move uploads to S3 or Cloudinary.
+- Configure `MONGODB_URI` to a managed MongoDB deployment before starting the server.
+- Attach a durable Railway volume and set `UPLOAD_DIR` to its mount path, or configure an object-storage adapter. The ordinary container filesystem is ephemeral.
+- MongoDB persists metadata and analysis reports; the upload file itself stays in `UPLOAD_DIR`.
 
 ## Deploy steps
 

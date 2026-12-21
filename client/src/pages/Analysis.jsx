@@ -1,32 +1,68 @@
 import React, { useState, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import AtAGlanceSummary from '../components/Summary';
 import ClauseExplorer from '../components/ClauseExplorer';
 import AIChatBot from '../components/AIChatBot';
 import ActionCenter from '../components/ActionCenter';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/Tabs';
 import { generateAnalysisReport } from '../services/pdfGenerator';
+import { api } from '../services/api';
 import { Download, Share2, ArrowLeft, Bot, X } from 'lucide-react';
 
 const Analysis = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { documentId } = useParams();
   const [analysisData, setAnalysisData] = useState(null);
+  const [loadError, setLoadError] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('summary');
   const [selectedClauseId, setSelectedClauseId] = useState(null);
   const [chatDraft, setChatDraft] = useState('');
   const [isChatOpen, setIsChatOpen] = useState(false);
 
   useEffect(() => {
+    let active = true;
     if (location.state?.analysisData) {
       setAnalysisData(location.state.analysisData);
+      setLoadError('');
+      setIsLoading(false);
     } else {
-      fetchAnalysisData();
+      fetchAnalysisData(() => active);
     }
-  }, [location]);
+    return () => { active = false; };
+  }, [location.key, location.state, documentId]);
 
-  const fetchAnalysisData = async () => {
-    // Implement API call to fetch analysis data
+  const fetchAnalysisData = async (isActive = () => true) => {
+    if (!documentId) {
+      setAnalysisData(null);
+      setLoadError('Choose a saved document from My Documents to open its report.');
+      setIsLoading(false);
+      return;
+    }
+    setAnalysisData(null);
+    setIsLoading(true);
+    setLoadError('');
+    try {
+      const { data } = await api.get(`/documents/${documentId}`);
+      const saved = data?.document;
+      if (!saved || saved.status !== 'completed' || !saved.analysis) {
+        throw new Error(saved?.failureMessage || 'This document does not have a completed report yet.');
+      }
+      if (isActive()) {
+        setAnalysisData({
+          ...saved.analysis,
+          id: saved.id,
+          documentId: saved.id,
+          documentName: saved.documentName,
+          documentType: saved.documentType
+        });
+      }
+    } catch (error) {
+      if (isActive()) setLoadError(error?.response?.data?.message || error.message || 'Could not load this report.');
+    } finally {
+      if (isActive()) setIsLoading(false);
+    }
   };
 
   const handleClauseReference = (clauseId) => {
@@ -56,10 +92,20 @@ const Analysis = () => {
     // Implement sharing functionality
   };
 
-  if (!analysisData) {
+  if (isLoading && !analysisData) {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="loader"></div>
+      </div>
+    );
+  }
+
+  if (!analysisData) {
+    return (
+      <div className="mx-auto mt-16 max-w-xl rounded-xl border border-rose-200 bg-white p-6 text-center">
+        <h1 className="text-xl font-semibold text-slate-900">Report unavailable</h1>
+        <p role="alert" className="mt-2 text-slate-600">{loadError || 'Could not load this report.'}</p>
+        <button onClick={() => navigate('/documents')} className="mt-5 rounded-lg bg-primary-600 px-4 py-2 font-medium text-white">Back to My Documents</button>
       </div>
     );
   }
@@ -158,6 +204,7 @@ const Analysis = () => {
           <div className="fixed z-50 bottom-24 right-4 left-4 sm:left-auto sm:right-6 sm:w-[430px] lg:w-[460px]">
             <AIChatBot
               documentContext={analysisData}
+              documentId={analysisData.documentId || analysisData.id}
               onClauseReference={handleClauseReference}
               externalPrompt={chatDraft}
               className="w-full"

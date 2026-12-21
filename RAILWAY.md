@@ -2,8 +2,8 @@
 
 Doclarity is Railway-ready as a two-service monorepo deployment:
 
-- [client](C:\Users\Mohit Khairnar\Desktop\Doclarity\doclarity\client) for the React app
-- [server](C:\Users\Mohit Khairnar\Desktop\Doclarity\doclarity\server) for the Express API
+- [client](client) for the React app
+- [server](server) for the Express API
 
 ## Recommended production mode
 
@@ -14,6 +14,8 @@ Server env:
 ```env
 NODE_ENV=production
 AUTH_JWT_SECRET=replace_with_long_random_secret
+MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>/doclarity?retryWrites=true&w=majority
+UPLOAD_DIR=/data/uploads
 LLM_PROVIDER=gemini
 USE_OLLAMA_FOR_ANALYZE=false
 GEMINI_API_KEY=your_gemini_key
@@ -47,4 +49,6 @@ VITE_GOOGLE_CLIENT_ID=your_google_client_id
 - Railway will assign `PORT` automatically.
 - The backend already respects `ALLOWED_ORIGIN` for CORS.
 - The frontend now uses `VITE_API_URL`, so it can talk to a separate Railway backend domain.
-- Railway storage is ephemeral. This is fine for the current upload -> analyze flow, but not for long-term archive storage.
+- Provision a managed MongoDB database and set `MONGODB_URI` in the server service.
+- Attach a durable volume at `/data/uploads` or use an object-storage adapter; the server stores uploaded file bytes there and MongoDB stores their metadata and reports.
+- Keep `AUTH_JWT_SECRET`, MongoDB credentials, and AI keys in Railway variables, not in Git.
