@@ -4,7 +4,7 @@ Doclarity is an AI-assisted legal document analysis app. Signed-in users can upl
 
 ## Attribution and assessment contributions
 
-The original Doclarity project was created by **Mohit Khairnar** and is used and extended with his permission. The original project license is retained in [`LICENSE`](LICENSE). The Frigga Cloud assessment changes in this working copy add MongoDB/Mongoose user persistence, document metadata and report persistence, ownership-protected document APIs, and the My Documents dashboard. Existing document parsing, OCR, AI analysis, comparison, and chatbot services are retained.
+The original Doclarity project was created by **Tejal Deore** and  **Mohit Khairnar** and is used and extended with his permission. The original project license is retained in [`LICENSE`](LICENSE). The Frigga Cloud assessment changes in this working copy add MongoDB/Mongoose user persistence, document metadata and report persistence, ownership-protected document APIs, and the My Documents dashboard. Existing document parsing, OCR, AI analysis, comparison, and chatbot services are retained.
 
 Code0 development evidence must describe actual Code0 use and independent verification. Add 3–5 dated activities here after doing them in VS Code; do not treat this README as evidence until those entries are completed.
 
