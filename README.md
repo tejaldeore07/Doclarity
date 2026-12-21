@@ -1,112 +1,191 @@
-# Doclarity
+# Doclarity – AI-Powered Legal Document Intelligence Platform
 
-Doclarity is an AI-assisted legal document analysis app. Signed-in users can upload a PDF or DOCX, review a structured report, compare documents, and ask questions about saved reports.
+**Doclarity** is an AI-powered legal document intelligence platform designed to simplify the process of understanding, analyzing, and managing legal documents. It allows users to upload PDF and DOCX files, generate structured analysis reports, compare documents, and interact with saved reports through an AI-powered chatbot.
 
-## Attribution and assessment contributions
+The platform combines document processing, authentication, database persistence, and AI-assisted analysis to provide a more organized and accessible legal document management experience.
 
-The original Doclarity project was created by **Tejal Deore** and  **Mohit Khairnar** and is used and extended with his permission. The original project license is retained in [`LICENSE`](LICENSE). The Frigga Cloud assessment changes in this working copy add MongoDB/Mongoose user persistence, document metadata and report persistence, ownership-protected document APIs, and the My Documents dashboard. Existing document parsing, OCR, AI analysis, comparison, and chatbot services are retained.
+## Key Features
 
-Code0 development evidence must describe actual Code0 use and independent verification. Add 3–5 dated activities here after doing them in VS Code; do not treat this README as evidence until those entries are completed.
+- **Secure Authentication:** Email/password and Google sign-in with JWT-based authentication.
+- **Document Upload:** Upload and process PDF and DOCX legal documents.
+- **AI-Powered Analysis:** Generate structured reports to help users understand document content.
+- **Document Comparison:** Compare multiple documents and identify important differences.
+- **AI Document Chatbot:** Ask questions and receive context-aware responses based on saved document reports.
+- **My Documents Dashboard:** View and manage previously uploaded documents.
+- **Persistent Storage:** Store user information, document metadata, and analysis reports in MongoDB.
+- **Document Management:** Reopen saved reports, track processing status, and delete documents.
+- **Secure Data Access:** Implement ownership-based authorization to ensure users can access only their own documents.
+- **OCR Support:** Support text extraction from scanned documents using Tesseract OCR.
 
-## Features
+## Screenshots
 
-- Email/password and Google authentication with JWT-protected API operations.
-- PDF and DOCX upload, parsing, OCR support, AI analysis, and document comparison.
-- Persistent user records and document metadata/analysis results in MongoDB.
-- Per-user history with report reopening after page refresh or server restart.
-- Document deletion that removes the associated local file and database record.
-- Document-aware chat loads the saved report from the API and checks ownership. If the in-memory search index was lost during a server restart, it rebuilds that temporary index from the owned saved file.
-- Processing, completed, and failed document states with user-facing errors.
+<!-- Add your actual application screenshots here -->
 
-## Technologies and architecture
+## Technology Stack
 
-- **Frontend:** React, Vite, React Router, Axios, Tailwind CSS.
-- **Backend:** Node.js, Express, Mongoose, Multer, JWT verification.
-- **Database:** MongoDB. User records and document metadata/results are stored in MongoDB; uploaded files remain in a configurable file-storage directory.
-- **Analysis:** Existing PDF/DOCX parsing, Tesseract OCR support, local structured analysis, and Gemini/Ollama integrations.
+| Category | Technologies |
+|---|---|
+| Frontend | React.js, Vite, React Router |
+| Styling | Tailwind CSS |
+| Backend | Node.js, Express.js |
+| Database | MongoDB, Mongoose |
+| Authentication | JWT, Google OAuth |
+| API Communication | Axios, REST APIs |
+| Document Processing | PDF and DOCX Parsing |
+| OCR | Tesseract |
+| AI Integration | Google Gemini, Ollama |
+| Deployment | Docker, Railway |
+
+## System Architecture
 
 ```text
-client (React/Vite)
-  └─ Axios /api requests with Bearer JWT
-       └─ server (Express)
-            ├─ auth and document ownership checks
-            ├─ MongoDB via Mongoose (users, document metadata, analysis)
-            └─ UPLOAD_DIR (PDF/DOCX bytes)
+             User
+               |
+               v
+       React Frontend (Vite)
+               |
+          Axios / REST API
+               |
+               v
+       Node.js + Express
+               |
+       Authentication & 
+       Authorization Layer
+               |
+        +------+------+
+        |             |
+        v             v
+     MongoDB       File Storage
+        |             |
+     User Data     PDF / DOCX
+     Documents     Uploaded Files
+     Reports
+        |
+        v
+   Document Analysis
+   AI Integration
+   OCR Processing
+   Document Comparison
+   AI Chatbot
 ```
 
-The server connects to MongoDB before listening. On first startup, it imports valid records from the legacy `server/data/users.json` file using each existing UUID as the MongoDB `_id`. The JSON file is retained as a recovery copy; later changes use MongoDB. Never commit that file or private upload data.
+## How the Application Works
 
-## Requirements
+1. **User Authentication:** Users register or sign in through email/password or Google authentication.
+2. **Document Upload:** Authenticated users upload legal documents in PDF or DOCX format.
+3. **Document Processing:** The backend extracts document content using the existing parsing and OCR services.
+4. **AI Analysis:** The extracted content is processed to generate a structured analysis report.
+5. **Database Storage:** User information, document metadata, and completed analysis reports are stored in MongoDB.
+6. **Document Management:** Users can access their uploaded documents and reopen previously generated reports.
+7. **AI Chatbot:** Users can ask questions about saved reports and receive document-aware responses.
+8. **Document Comparison:** Users can compare documents to understand differences in their content.
 
-- Node.js 20 or later and npm.
-- A reachable MongoDB instance, either local or MongoDB Atlas.
-- Existing optional AI/OCR dependencies and settings for the analysis features you use. Gemini and Ollama settings remain supported.
+## Database and Storage
 
-## Local setup
+MongoDB is used for persistent storage of:
 
-1. Copy `server/.env.example` to `server/.env` and set `MONGODB_URI`. For local MongoDB, the example URI is `mongodb://127.0.0.1:27017/doclarity`. For Atlas, URL-encode reserved characters in the database password before placing it in the URI.
-2. Keep the existing server AI/OCR settings you need. Set a private `AUTH_JWT_SECRET`; do not commit `.env` files.
-3. Copy `client/.env.example` to `client/.env` and set the Google client ID only if using Google sign-in.
-4. Install and run the backend and frontend in separate terminals:
+- User account information.
+- Uploaded document metadata.
+- Document processing status.
+- Generated analysis reports.
 
-```powershell
+The actual PDF and DOCX files are maintained separately in a configurable file-storage directory. Mongoose is used to define schemas and manage database operations.
+
+## API Development
+
+The backend provides REST APIs for:
+
+| Method | Endpoint | Functionality |
+|---|---|---|
+| POST | `/api/upload` | Upload documents |
+| POST | `/api/analyze` | Analyze uploaded documents |
+| GET | `/api/documents` | Retrieve user documents |
+| GET | `/api/documents/:documentId` | Retrieve saved document reports |
+| DELETE | `/api/documents/:documentId` | Delete documents |
+| GET | `/api/analyze/:docId` | Retrieve analysis reports |
+| POST | `/api/chat` | Interact with the document-aware chatbot |
+
+All protected document operations enforce authentication and document ownership checks.
+
+## Installation and Setup
+
+**Prerequisites**
+- Node.js 20+
+- npm
+- MongoDB or MongoDB Atlas
+- Git
+
+**1. Clone the repository**
+
+```bash
+git clone https://github.com/tejaldeore07/Doclarity.git
+cd Doclarity
+```
+
+**2. Configure environment variables**
+
+Create the environment files using the provided examples:
+
+- `server/.env.example` → `server/.env`
+- `client/.env.example` → `client/.env`
+
+Configure MongoDB, JWT authentication, and the required AI/OCR settings.
+
+**3. Start the backend**
+
+```bash
 cd server
-npm ci
-npm test
+npm install
 npm run dev
 ```
 
-```powershell
+**4. Start the frontend**
+
+Open another terminal:
+
+```bash
 cd client
-npm ci
+npm install
 npm run dev
 ```
 
-Open the Vite URL shown in the client terminal. The API health endpoint is `http://localhost:5000/api/health`.
+Open the frontend URL displayed in the terminal.
 
-Alternatively, with Docker Desktop installed, run `docker compose up --build` from the project root. The development Compose file starts a local MongoDB service with a named data volume and limits its published port to the local machine.
+## Testing and Verification
 
-### Database and file persistence
+The application has been tested across its major backend and frontend workflows.
 
-MongoDB stores account records, file metadata, upload status, and completed report JSON. It does not store the uploaded file bytes in this implementation. Those bytes are saved under `server/uploads` by default. Set `UPLOAD_DIR` to a durable location if the app runs in a container or hosted environment. The included production Docker Compose file uses the named `doclarity_uploads` volume. A hosted deployment with ephemeral disk needs a persistent volume or an object-storage adapter before it can promise long-term file retention.
+- Backend test suite: 8 passed, 0 failed, 1 skipped.
+- Frontend production build completed successfully.
+- MongoDB Atlas connectivity verified.
+- User registration and login tested.
+- Authenticated document upload and analysis verified.
+- Document ownership and access restrictions verified.
+- Saved reports successfully retrieved after backend restart.
+- Document deletion verified against both database records and uploaded files.
+- Frontend/backend API integration tested.
 
-## API routes added or secured
+**Note:** The PDF fixture test remains skipped because the sample PDF is unavailable. The live synthetic document workflow used DOCX content and local rule-based analysis rather than testing external AI providers.
 
-| Method and route | Purpose |
-|---|---|
-| `POST /api/upload` | Authenticated PDF/DOCX upload and metadata creation |
-| `POST /api/analyze` | Authenticated analysis of an owned saved upload |
-| `GET /api/documents` | List the signed-in user’s documents |
-| `GET /api/documents/:documentId` | Fetch an owned document and saved report |
-| `DELETE /api/documents/:documentId` | Delete an owned document and its stored file |
-| `GET /api/analyze/:docId` | Fetch a saved report through the existing analysis route |
-| `POST /api/chat` | Authenticated chat; saved document context is loaded by owned ID |
+## Development and Contributions
 
-Quick text/image analysis remains available through the existing routes and is not saved to the document history. Comparison remains available to authenticated users.
+I worked on extending and improving Doclarity with additional backend functionality and persistent document management capabilities.
 
-## Tests and current verification
+My development work includes:
 
-Run backend tests with `cd server; npm test` and build the frontend with `cd client; npm run build`.
+- Implementing MongoDB integration using Mongoose.
+- Developing user and document persistence.
+- Implementing ownership-based document access control.
+- Developing APIs for document history and report retrieval.
+- Integrating persistent document records with the frontend dashboard.
+- Implementing document deletion and file cleanup.
+- Testing authentication, database operations, and API workflows.
+- Verifying application behaviour across backend restarts.
 
-The included tests cover API health, rejecting unauthenticated upload/history/analysis/chat/compare requests, owner-scoped document queries, Mongoose schema validation, and refusal to start a Mongo connection without a URI. Latest run: **8 passed, 0 failed, 1 skipped**. The PDF fixture test was skipped because its sample file is absent from the archive. The frontend production build completed successfully; Vite reported a large JavaScript chunk warning.
+**Original Project Attribution:** Doclarity was originally developed collaboratively by Tejal Deore and Mohit Khairnar. The current working version includes further development and enhancements by Tejal Deore, with permission. The original project license is retained in the repository.
 
-## Environment variables
+---
 
-See [`server/.env.example`](server/.env.example) and [`client/.env.example`](client/.env.example). Existing Gemini, Ollama, analysis, OCR, Python, Google OAuth, and CORS configuration names are retained. Never add credentials to screenshots, Git commits, or public issue reports.
+**Developed and maintained by Tejal Deore**
 
-## Deployment
-
-- Docker/VPS: see [`DEPLOYMENT.md`](DEPLOYMENT.md) and [`docker-compose.prod.yml`](docker-compose.prod.yml). Configure `MONGODB_URI` and durable `UPLOAD_DIR` storage.
-- Railway: see [`RAILWAY.md`](RAILWAY.md). Configure MongoDB and mount durable storage for uploads or use object storage; Railway’s ordinary container filesystem is not a durable document archive.
-
-## Current verification status
-
-- Latest Atlas connection: **passed** using the configured application database user. No URI or credential value was printed.
-- Live synthetic DOCX workflow: **passed**. Two temporary accounts registered and logged in; the authenticated upload wrote a document record and file; the local rule-based analysis completed and its report was stored in MongoDB; the owner retrieved the report and saw it in history; the second account received 404 for retrieval and deletion; the report remained available after stopping and restarting the backend process; and owner deletion removed both the MongoDB record and uploaded file. Temporary accounts and test document were cleaned up.
-- Vite frontend/backend integration: **passed** for the API proxy. The dev server served the frontend and `/api/health` through Vite returned the backend health response. (A literal `Doclarity` text check on the served HTML was not used as a pass condition.)
-- Backend test suite: **8 passed, 0 failed, 1 skipped**. The skipped test requires the sample PDF fixture, which is absent from this archive. The frontend production build passed on the latest build run with a large JavaScript chunk warning.
-- The live analysis test disabled Ollama and Gemini and used the application's local rule-based analysis path; it did not test external AI providers. The upload test used synthetic DOCX content, not a real legal document or PDF.
-- This archive did not include the sample PDF fixture, so PDF parser regression testing is skipped.
-- `server/.env` and `client/.env` are ignored by Git and are not tracked. Keep all credentials private and out of commits.
-- Code0 activity evidence still needs to be recorded after real Code0-assisted tasks and independent verification.
-- The Vite production build reports a large JavaScript chunk warning; it does not prevent the build.
+GitHub: [@tejaldeore07](https://github.com/tejaldeore07)
